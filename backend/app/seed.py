@@ -1,5 +1,5 @@
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥纽栈, 只读口禁升
 
 空桩说明 = {
     "对端半截回滚": "空桩待实装",
@@ -14,7 +14,7 @@ from app.modules import 桥纽栈
     "邻域挂缆禁串": "空桩待实装",
     "挂缆超时作废": "空桩待实装",
     "桥哈希对拍": "空桩待实装",
-    "只读口禁升": "空桩待实装",
+    "只读口禁升": "已实装：只读声明 / 只钉证 / 升写闸 / 可写挂闸",
     "扇出宽度闸": "空桩待实装",
     "拆桥半截收口": "空桩待实装",
     "桥迁域闸": "空桩待实装",
@@ -30,14 +30,20 @@ def 初始化库() -> None:
     c = 连接()
     try:
         桥纽栈.初始化(c)
+        只读口禁升.初始化(c)
         for 名, 说明 in 空桩说明.items():
             c.execute(
                 "INSERT OR IGNORE INTO 空桩(名,说明,态) VALUES(?,?,?)",
                 (名, 说明, "空"),
             )
+        c.execute(
+            "UPDATE 空桩 SET 说明=?, 态='实' WHERE 名='只读口禁升'",
+            ("已实装：只读声明 / 只钉证 / 升写闸 / 可写挂闸",),
+        )
         if c.execute("SELECT COUNT(*) FROM 网域袋").fetchone()[0] == 0:
             桥纽栈.演示清台(c)
         else:
             c.commit()
+        只读口禁升.启动校验(c)
     finally:
         c.close()

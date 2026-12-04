@@ -75,7 +75,11 @@ CREATE TABLE IF NOT EXISTS 空桩 (
 
 def 演示清台(c) -> dict:
     初始化(c)
+    from app.modules import 只读口禁升
+    只读口禁升.初始化(c)
     for t in ("拆缆账", "通断试", "挂缆单", "桥盘台", "对端口", "网域袋"):
+        c.execute(f"DELETE FROM {t}")
+    for t in ("口闸账", "解钉票", "只读声明", "钉证"):
         c.execute(f"DELETE FROM {t}")
     ts = 现在()
     c.execute(
@@ -91,7 +95,8 @@ def 演示清台(c) -> dict:
 
 
 def 总览(c) -> dict:
-    return {
+    from app.modules import 只读口禁升
+    基 = {
         "域数": c.execute("SELECT COUNT(*) FROM 网域袋").fetchone()[0],
         "对数": c.execute("SELECT COUNT(*) FROM 对端口").fetchone()[0],
         "活对": c.execute("SELECT COUNT(*) FROM 对端口 WHERE 态='活'").fetchone()[0],
@@ -101,6 +106,8 @@ def 总览(c) -> dict:
         "试次": c.execute("SELECT COUNT(*) FROM 通断试").fetchone()[0],
         "拆账行": c.execute("SELECT COUNT(*) FROM 拆缆账").fetchone()[0],
     }
+    基.update(只读口禁升.总览增量(c))
+    return 基
 
 
 def 演示成对(c) -> dict:
@@ -256,8 +263,15 @@ def 桥纽核(c) -> dict:
         ).fetchone()
         if not 对:
             问题.append(f"缆{缆['缆号']}口不在活对")
+    from app.modules import 只读口禁升
+    只核 = 只读口禁升.核段(c)
+    问题.extend(只核["问题"])
     return {
         "核对位": "通过" if not 问题 else "漂移",
         "问题": 问题,
+        "只读口核": 只核["只读口核"],
+        "只读钉数": 只核["只读钉数"],
+        "半截钉数": 只核["半截钉数"],
+        "假解钉票数": 只核["假解钉票数"],
         "总览": 总览(c),
     }

@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥纽栈, 只读口禁升
 
 api = APIRouter()
 
@@ -44,9 +44,16 @@ def 列域():
 @api.get("/对端口")
 def 列对():
     c = 连接()
-    rows = [行(r) for r in c.execute("SELECT * FROM 对端口 ORDER BY 成对时 DESC").fetchall()]
-    c.close()
-    return rows
+    try:
+        全部 = [行(r) for r in c.execute(
+            "SELECT * FROM 对端口 ORDER BY 成对时 DESC").fetchall()]
+        # 只读态为派生投影，权威仍在只读声明侧；此处不落第二份列。
+        for r in 全部:
+            r["甲端只读态"] = 只读口禁升.单口快照(c, r["甲端"])["只读态"]
+            r["乙端只读态"] = 只读口禁升.单口快照(c, r["乙端"])["只读态"]
+        return 全部
+    finally:
+        c.close()
 
 
 @api.get("/桥盘台")
@@ -60,9 +67,15 @@ def 列桥():
 @api.get("/挂缆单")
 def 列缆():
     c = 连接()
-    rows = [行(r) for r in c.execute("SELECT * FROM 挂缆单 ORDER BY 挂时 DESC").fetchall()]
-    c.close()
-    return rows
+    try:
+        rows = [行(r) for r in c.execute(
+            "SELECT * FROM 挂缆单 ORDER BY 挂时 DESC").fetchall()]
+        # 挂缆单与对端口只读态同动：同样派生，不落库。
+        for r in rows:
+            r["只读态"] = 只读口禁升.单口快照(c, r["口名"])["只读态"]
+        return rows
+    finally:
+        c.close()
 
 
 @api.get("/通断试")
@@ -185,3 +198,95 @@ def 一试(body: 试体):
         raise HTTPException(400, str(e)) from e
     finally:
         c.close()
+
+
+class 声明体(BaseModel):
+    口名: str = ""
+    手填钉号: str = ""
+
+
+@api.post("/只读声明")
+def 声明(body: 声明体):
+    c = 连接()
+    try:
+        return 只读口禁升.声明只读(c, body.口名, body.手填钉号)
+    finally:
+        c.close()
+
+
+class 升写体(BaseModel):
+    口名: str = ""
+    钉号: str = ""
+
+
+@api.post("/升写")
+def 升写(body: 升写体):
+    c = 连接()
+    try:
+        return 只读口禁升.升写(c, body.口名, body.钉号)
+    finally:
+        c.close()
+
+
+class 可写挂体(BaseModel):
+    口名: str = ""
+    桥号: str = ""
+
+
+@api.post("/可写挂")
+def 可写挂(body: 可写挂体):
+    c = 连接()
+    try:
+        return 只读口禁升.可写挂(c, body.口名, body.桥号)
+    finally:
+        c.close()
+
+
+class 解钉体(BaseModel):
+    口名: str = ""
+    钉号: str = ""
+
+
+@api.post("/解钉")
+def 解钉(body: 解钉体):
+    c = 连接()
+    try:
+        return 只读口禁升.解钉(c, body.口名, body.钉号)
+    finally:
+        c.close()
+
+
+@api.get("/只读口表")
+def 只读口表():
+    c = 连接()
+    try:
+        return 只读口禁升.只读口表(c)
+    finally:
+        c.close()
+
+
+@api.get("/钉证")
+def 钉证():
+    c = 连接()
+    rows = [行(r) for r in c.execute(
+        "SELECT * FROM 钉证 ORDER BY rowid DESC").fetchall()]
+    c.close()
+    return rows
+
+
+@api.get("/口闸账")
+def 口闸账():
+    c = 连接()
+    rows = [行(r) for r in c.execute(
+        "SELECT * FROM 口闸账 ORDER BY rowid DESC").fetchall()]
+    c.close()
+    return rows
+
+
+@api.get("/解钉票")
+def 解钉票():
+    c = 连接()
+    rows = [行(r) for r in c.execute(
+        "SELECT * FROM 解钉票 ORDER BY rowid DESC").fetchall()]
+    c.close()
+    return rows

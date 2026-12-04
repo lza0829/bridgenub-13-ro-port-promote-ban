@@ -137,3 +137,6 @@ th { background: #eef3f9; color: var(--次); font-weight: 600; }
   .坞导 a { border-right: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
   .坞导 a.亮 { border-bottom-color: var(--洋红); }
 }
+
+.徽亮 { color: #1a7a4c; font-weight: 800; }
+.徽灭 { color: var(--次); font-weight: 700; }
